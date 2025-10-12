@@ -56,9 +56,13 @@ class PlayState extends FlxState
 	private var UI_PANEL_WIDTH:Int = 200; // Right panel width
 	private var GAME_AREA_WIDTH:Int; // Will be calculated
 
-	override public function create()
+override public function create()
 	{
 		super.create();
+		
+		// Initialize sound system
+		Sound.init();
+		Sound.playBackgroundMusic();
 		
 		// Calculate layout dimensions
 		GAME_AREA_WIDTH = FlxG.width - UI_PANEL_WIDTH;
@@ -77,7 +81,7 @@ class PlayState extends FlxState
 	{
 		// Load the beautiful beach background
 		background = new FlxSprite();
-		background.loadGraphic("assets/background.jpg");
+		background.loadGraphic("assets/images/background.jpg");
 		
 		// Scale to fit screen if needed
 		if (background.width != FlxG.width || background.height != FlxG.height) {
@@ -118,7 +122,7 @@ class PlayState extends FlxState
 		
 		// Play button (image) - Initially visible
 		playButton = new FlxSprite(panelX, playPauseY);
-		playButton.loadGraphic("assets/play.png");
+		playButton.loadGraphic("assets/images/play.png");
 		// Scale to consistent size
 		playButton.setGraphicSize(BUTTON_SIZE, BUTTON_SIZE);
 		playButton.updateHitbox();
@@ -129,7 +133,7 @@ class PlayState extends FlxState
 		
 		// Pause button (image) - Same position as play, initially hidden
 		pauseButton = new FlxSprite(panelX, playPauseY);
-		pauseButton.loadGraphic("assets/pause.png");
+		pauseButton.loadGraphic("assets/images/pause.png");
 		// Scale to consistent size
 		pauseButton.setGraphicSize(BUTTON_SIZE, BUTTON_SIZE);
 		pauseButton.updateHitbox();
@@ -144,7 +148,7 @@ class PlayState extends FlxState
 		
 		// Restart button (image) - Always visible
 		restartButton = new FlxSprite(panelX, currentY);
-		restartButton.loadGraphic("assets/restart.png");
+		restartButton.loadGraphic("assets/images/restart.png");
 		// Scale to consistent size
 		restartButton.setGraphicSize(BUTTON_SIZE, BUTTON_SIZE);
 		restartButton.updateHitbox();
@@ -164,7 +168,7 @@ class PlayState extends FlxState
 		
 		// Timer section with clock icon
 		timerIcon = new FlxSprite(panelX, currentY);
-		timerIcon.loadGraphic("assets/clock.png");
+		timerIcon.loadGraphic("assets/images/clock.png");
 		timerIcon.setGraphicSize(30, 30); // Small clock icon
 		timerIcon.updateHitbox();
 		add(timerIcon);
@@ -311,6 +315,10 @@ class PlayState extends FlxState
 			if (timeLeft <= 10) {
 				// Red and flashing when very low (last 10 seconds)
 				timerText.color = Math.floor(timeLeft * 2) % 2 == 0 ? FlxColor.RED : FlxColor.WHITE;
+				// Play warning sound at 10 seconds (once)
+				if (timeLeft <= 10 && timeLeft > 9.9) {
+					Sound.playTimerWarning();
+				}
 			} else if (timeLeft <= 30) {
 				// Red when low (last 30 seconds)
 				timerText.color = FlxColor.RED;
@@ -342,7 +350,7 @@ class PlayState extends FlxState
 		return mins + ":" + (secs < 10 ? "0" + secs : "" + secs);
 	}
 	
-	private function gameOver()
+private function gameOver()
 	{
 		isGameActive = false;
 		isGamePaused = false;
@@ -351,24 +359,30 @@ class PlayState extends FlxState
 		timerText.text = "0:00";
 		timerText.color = FlxColor.RED;
 		
+		// Play game over sound
+		Sound.playGameOver();
+		
 		// Show play button for retry
 		playButton.visible = true;
 		pauseButton.visible = false;
 	}
 	
 	// Button click handlers
-	private function onPlayButtonClick(sprite:FlxSprite)
+private function onPlayButtonClick(sprite:FlxSprite)
 	{
+		Sound.playButtonClick();
 		playGame();
 	}
 	
-	private function onPauseButtonClick(sprite:FlxSprite)
+private function onPauseButtonClick(sprite:FlxSprite)
 	{
+		Sound.playButtonClick();
 		pauseGame();
 	}
 	
-	private function onRestartButtonClick(sprite:FlxSprite)
+private function onRestartButtonClick(sprite:FlxSprite)
 	{
+		Sound.playButtonClick();
 		restartGame();
 	}
 	
@@ -421,13 +435,12 @@ class PlayState extends FlxState
 	
 	private function restartGame()
 	{
-		// Reset everything to initial state
-		currentLevel = 1;
+		// Restart the current level (don't reset to level 1)
 		isGameStarted = true;
 		isGamePaused = false;
 		playButton.visible = false;
 		pauseButton.visible = true;
-		statusText.text = "Game restarted! Level 1 starting...";
+		statusText.text = "Level " + currentLevel + " restarted!";
 		initializeLevel();
 		haxe.Timer.delay(function() {
 			statusText.text = "";
@@ -466,13 +479,16 @@ class PlayState extends FlxState
 				trace("Card 1 index: " + pickedCards[0].index);
 				trace("Card 2 index: " + pickedCards[1].index);
 				
-				if (pickedCards[0].index == pickedCards[1].index)
-				{
-					trace("MATCH! Cards match with index " + pickedCards[0].index);
-					
-					// Cards match! - Remove them from interaction
-					FlxMouseEvent.remove(pickedCards[0]);
-					FlxMouseEvent.remove(pickedCards[1]);
+					if (pickedCards[0].index == pickedCards[1].index)
+					{
+						trace("MATCH! Cards match with index " + pickedCards[0].index);
+						
+						// Play match sound
+						Sound.playCardMatch();
+						
+						// Cards match! - Remove them from interaction
+						FlxMouseEvent.remove(pickedCards[0]);
+						FlxMouseEvent.remove(pickedCards[1]);
 					
 					// Keep cards the same size (no scaling effect)
 					// Cards remain visible and same size to show the match
@@ -496,6 +512,9 @@ class PlayState extends FlxState
 				{
 					trace("NO MATCH. Card 1: " + pickedCards[0].index + ", Card 2: " + pickedCards[1].index);
 					
+					// Play mismatch sound
+					Sound.playCardMismatch();
+					
 					// Cards do not match - flip back after delay
 					statusText.text = "No match. Try again...";
 				haxe.Timer.delay(function()
@@ -516,10 +535,13 @@ class PlayState extends FlxState
 		}
 	}
 	
-	private function levelComplete()
+private function levelComplete()
 	{
 		isGameActive = false;
 		statusText.text = "Level " + currentLevel + " completed!";
+		
+		// Play level complete sound
+		Sound.playLevelComplete();
 		
 		haxe.Timer.delay(function() {
 			nextLevel();

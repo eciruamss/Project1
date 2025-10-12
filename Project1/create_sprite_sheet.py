@@ -49,7 +49,7 @@ def create_sprite_sheet():
     
     # Process images 1-4
     for i in range(1, 5):
-        image_path = os.path.join(assets_dir, f"{i}.png")
+        image_path = os.path.join(assets_dir, "images", f"{i}.png")
         if os.path.exists(image_path):
             print(f"Processing {image_path}...")
             cards = extract_cards_from_grid(image_path, f"card_{i}")
@@ -91,7 +91,7 @@ def create_sprite_sheet():
         sprite_sheet.paste(card, (x_pos, 0))
     
     # Save the sprite sheet
-    output_path = os.path.join(assets_dir, "animal_cards.png")
+    output_path = os.path.join(assets_dir, "images", "animal_cards.png")
     sprite_sheet.save(output_path)
     print(f"Sprite sheet saved as: {output_path}")
     print(f"Sprite sheet dimensions: {sprite_width}x{sprite_height}")

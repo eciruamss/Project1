@@ -22,7 +22,7 @@ class Card extends FlxSprite
 		super(x, y, SimpleGraphic);
 
 		index = _index;
-		animalImagePath = "assets/animal (" + _index + ").png";
+		animalImagePath = "assets/images/animal (" + _index + ").png";
 		
 		// Create a FIXED 100x141 bitmap that will NEVER change size
 		cardBitmap = new BitmapData(100, 141, false, 0xFF9966CC); // Purple
@@ -45,6 +45,9 @@ class Card extends FlxSprite
 	public function flip()
 	{
 		if (isFlipped) return; // Already flipped
+		
+		// Play card flip sound
+		Sound.playCardFlip();
 		
 		trace("Trying to flip card with index: " + index);
 		trace("Looking for image: " + animalImagePath);
